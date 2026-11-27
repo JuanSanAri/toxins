@@ -24,6 +24,8 @@ class Program
 
         int tSleep = 90; // entero para el retardo entre frames
         int limitSleep = 20; // límite retardo mínimo
+                             // (cuanto menos en Thread.Sleep, menos tiempo entre frames,
+                             // por lo que transmite sensación de q va más rápido)
 
         // RENDERIZADO OPTIMIZADO
         // Límites
@@ -59,14 +61,9 @@ class Program
                     Console.SetCursorPosition(0, ALTO + 2);
                     Console.WriteLine("PAUSADO, PULSA CUALQUIER TECLA PARA REANUDAR.");
                     Console.ReadKey(true);
+                    Console.SetCursorPosition(0, ALTO + 2);
+                    Console.WriteLine("                                             ");
                     pausa = false;
-                    Console.Clear();
-                    Console.BackgroundColor = ConsoleColor.Green;
-                    Console.SetCursorPosition(0, ALTO - 1); // Superior
-                    for (int i = 0; i < ANCHO; i++) Console.Write(" ");
-                    Console.SetCursorPosition(0, 0); // Inferior
-                    for (int i = 0; i < ANCHO; i++) Console.Write(" ");
-                    Console.ResetColor();
                 }
             }
 
@@ -78,7 +75,7 @@ class Program
 
             // COLISIONES
             // Pelota-Pared
-            if ((pelotaY == ALTO - 2 && dirY > 0) || (pelotaY == 1 && dirY < 0)) dirY *= -1;
+            if (pelotaY == ALTO - 2 || pelotaY == 1) dirY *= -1;
 
             // Palas
             if (pelotaX == 2 && (pelotaY >= pala1Y && pelotaY < pala1Y + LONG_PALA)) dirX *= -1;
@@ -134,7 +131,7 @@ class Program
             // Puntos jugadores
             Console.ResetColor();
             Console.SetCursorPosition(0, ALTO);
-            Console.Write($"Jugador 1: {puntos1}    Jugador 2: {puntos2}");
+            Console.Write($"Jugador 1: {puntos1}                                              Jugador 2: {puntos2}");
 
 
             // Retardo
