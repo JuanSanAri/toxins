@@ -18,6 +18,8 @@
             int[] suelo, techo;
             int fil, ascenso, frame, puntos;
             bool colision;
+
+            System.Threading.Thread.Sleep(DELTA);
         }
 
         void Inicializa(int[] suelo, int[] techo, int fil, int ascenso, int frame, int puntos, bool colision)
@@ -25,5 +27,20 @@
 
         }
 
+        static char LeeInput()
+        {
+            char d = ' ';
+
+            string tecla = Console.ReadKey(true).Key.ToString();
+            switch (tecla)
+            {
+                case "Spacebar": d = 'i'; break; // impulso
+                case "p": d = 'p'; break; // pausa
+                case "q": d = 'q'; break; // abortar
+
+                default: d = ' '; break;
+            }
+            return d;
+        }
     }
 }
