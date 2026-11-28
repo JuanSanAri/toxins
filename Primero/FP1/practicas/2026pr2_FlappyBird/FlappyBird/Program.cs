@@ -1,4 +1,4 @@
-﻿using System.Runtime.ExceptionServices;
+﻿// Juan Sánchez Arias
 
 namespace FlappyBird
 {
@@ -6,7 +6,7 @@ namespace FlappyBird
     {
         static Random rnd = new Random(); // generador de aleatorios para colocar los obstáculos verticales
 
-        const bool DEBUG = true; // para sacar información de depuración en el Renderizado
+        const bool DEBUG = false; // para sacar información de depuración en el Renderizado
 
         const int ANCHO = 22, ALTO = 14, // tamaño del área de juego
                   SEP_OBS = 6, // separación horizontal entre obstáculos
@@ -23,21 +23,47 @@ namespace FlappyBird
                 ascenso, // unidad de ascenso/descenso del pollo, if ESPACIO, = IMPULSO
                 frame, // contador de frames (vueltas del bucle principal)
                 puntos; // contador de obstáculos superados
-            bool colision; // determina si el pollo se la ha dao
+            bool colision = false; // determina si el pollo se la ha dao
 
             // CONDICIONES MÍAS
-            bool terminado = false;
+            bool abortado = false;
 
             Inicializa(out suelo, out techo, out fil, out ascenso, out frame, out puntos, out colision);
 
-            while (!terminado)
+            while (!colision && !abortado)
             {
                 char c = LeeInput();
-                
+                if (c == 'q') abortado = true;
+                if (c == 'p') // pausa
+                {
+                    Console.ResetColor();
+                    Console.SetCursorPosition(0, ALTO + 5);
+                    Console.WriteLine("PAUSADO, PULSA CUALQUIER TECLA PARA REANUDAR.");
+                    Console.ReadKey(true);
+                    Console.SetCursorPosition(0, ALTO + 5);
+                    Console.WriteLine("                                             ");
+                }
+
+                Mueve(c, ref fil, ref ascenso);
+                colision = Colision(suelo, techo, fil);
+                if (!colision) Puntua(suelo, techo, ref puntos);
                 Render(suelo, techo, fil, frame, puntos, colision);
                 Avanza(ref suelo, ref techo, ref frame);
 
                 System.Threading.Thread.Sleep(DELTA);
+            }
+
+            if (abortado)
+            {
+                Console.Clear();
+                Console.Write("Has salido.");
+            }
+            if (colision)
+            {
+                Console.WriteLine();
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.Write("Te has dado.");
+                Console.ResetColor();
             }
         }
 
@@ -66,11 +92,11 @@ namespace FlappyBird
                 Console.SetCursorPosition(i * 2, 0);
                 Console.BackgroundColor = ConsoleColor.Blue;
                 Console.Write("  ");
-                if (techo[i] < ALTO - 2)
+                if (techo[i] < ALTO - 1)
                 {
                     for (int k = techo[i]; k < ALTO - 1; k++)
                     {
-                        Console.SetCursorPosition(i * 2, ALTO - 2 - k);
+                        Console.SetCursorPosition(i * 2, ALTO - 1 - k);
                         Console.Write("  ");
                     }
                 }
@@ -93,7 +119,7 @@ namespace FlappyBird
             }
 
             // Pollo
-            Console.SetCursorPosition(COL_BIRD, fil);
+            Console.SetCursorPosition(COL_BIRD * 2, fil);
             if (colision)
             {
                 Console.BackgroundColor = ConsoleColor.Red;
@@ -148,9 +174,10 @@ namespace FlappyBird
         static void Mueve(char ch, ref int fil, ref int ascenso)
         {
             if (ch == 'i') ascenso = IMPULSO;
+
             if (ascenso >= 0)
             {
-                fil++;
+                fil--;
                 ascenso--;
             }
             else
@@ -161,28 +188,32 @@ namespace FlappyBird
 
         static bool Colision(int[] suelo, int[] techo, int fil)
         {
-            if (fil >= suelo[COL_BIRD] || fil <= techo[COL_BIRD]) return true;
+            if (fil >= ALTO - 1 - suelo[COL_BIRD] || fil <= ALTO - techo[COL_BIRD])
+                return true;
 
             return false;
         }
 
         static void Puntua(int[] suelo, int[] techo, ref int puntos)
         {
-            if (suelo[COL_BIRD] != ALTO - 1 && techo[COL_BIRD] != 0) puntos++;
+            if (suelo[COL_BIRD] != 0 || techo[COL_BIRD] != ALTO - 1) puntos++;
         }
 
         static char LeeInput()
         {
             char d = ' ';
 
-            string tecla = Console.ReadKey(true).Key.ToString();
-            switch (tecla)
+            if (Console.KeyAvailable)
             {
-                case "Spacebar": d = 'i'; break; // impulso
-                case "p": d = 'p'; break; // pausa
-                case "q": d = 'q'; break; // abortar
+                string tecla = Console.ReadKey(true).Key.ToString();
+                switch (tecla)
+                {
+                    case "Spacebar": d = 'i'; break; // impulso
+                    case "P": d = 'p'; break; // pausa
+                    case "Q": d = 'q'; break; // abortar
 
-                default: d = ' '; break;
+                    default: d = ' '; break;
+                }
             }
             return d;
         }

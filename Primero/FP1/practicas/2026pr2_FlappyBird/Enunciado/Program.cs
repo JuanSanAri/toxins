@@ -35,8 +35,8 @@
             switch (tecla)
             {
                 case "Spacebar": d = 'i'; break; // impulso
-                case "p": d = 'p'; break; // pausa
-                case "q": d = 'q'; break; // abortar
+                case "P": d = 'p'; break; // pausa
+                case "Q": d = 'q'; break; // abortar
 
                 default: d = ' '; break;
             }
