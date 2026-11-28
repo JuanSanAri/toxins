@@ -36,7 +36,6 @@ namespace FlappyBird
                 if (c == 'q') abortado = true;
                 if (c == 'p') // pausa
                 {
-                    Console.ResetColor();
                     Console.SetCursorPosition(0, ALTO + 5);
                     Console.WriteLine("PAUSADO, PULSA CUALQUIER TECLA PARA REANUDAR.");
                     Console.ReadKey(true);
