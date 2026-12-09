@@ -1,12 +1,12 @@
 ﻿// Juan Sánchez Arias
 
-namespace FlappyBird
+namespace Flappyy
 {
     internal class Program
     {
         static Random rnd = new Random(); // generador de aleatorios para colocar los obstáculos verticales
 
-        const bool DEBUG = false; // para sacar información de depuración en el Renderizado
+        const bool DEBUG = true; // para sacar información de depuración en el Renderizado
 
         const int ANCHO = 22, ALTO = 14, // tamaño del área de juego
                   SEP_OBS = 6, // separación horizontal entre obstáculos
@@ -34,7 +34,7 @@ namespace FlappyBird
             {
                 char c = LeeInput();
                 if (c == 'q') abortado = true;
-                if (c == 'p') // pausa
+                else if (c == 'p') // pausa
                 {
                     Console.SetCursorPosition(0, ALTO + 5);
                     Console.WriteLine("PAUSADO, PULSA CUALQUIER TECLA PARA REANUDAR.");
@@ -42,12 +42,18 @@ namespace FlappyBird
                     Console.SetCursorPosition(0, ALTO + 5);
                     Console.WriteLine("                                             ");
                 }
-
-                Mueve(c, ref fil, ref ascenso);
-                colision = Colision(suelo, techo, fil);
-                if (!colision) Puntua(suelo, techo, ref puntos);
-                Render(suelo, techo, fil, frame, puntos, colision);
-                Avanza(ref suelo, ref techo, ref frame);
+                else
+                {
+                    Mueve(c, ref fil, ref ascenso);
+                    colision = Colision(suelo, techo, fil);
+                    if (!colision)
+                    {
+                        Avanza(suelo, techo, ref frame);
+                        colision = Colision(suelo, techo, fil);
+                        if (!colision) Puntua(suelo, techo, ref puntos);
+                    }
+                    Render(suelo, techo, fil, frame, puntos, colision);
+                }
 
                 System.Threading.Thread.Sleep(DELTA);
             }
@@ -70,10 +76,14 @@ namespace FlappyBird
         {
             // creación límites
             suelo = new int[ANCHO];
-            for (int i = 0; i < suelo.Length; i++) suelo[i] = 0;
             techo = new int[ANCHO];
-            for (int j = 0; j < techo.Length; j++) techo[j] = ALTO - 1;
+            for (int i = 0; i < suelo.Length; i++)
+            {
+                suelo[i] = 0;
+                techo[i] = ALTO - 1;
+            }
 
+            // resto
             fil = ALTO / 2;
             ascenso = -1;
             frame = 0;
@@ -149,8 +159,8 @@ namespace FlappyBird
                 Console.Write($"  Frame: {frame}");
             }
         }
-
-        static void Avanza(ref int[] suelo, ref int[] techo, ref int frame)
+        // Nota corrección: un array solo es ref/out cuando estoy haciendo new/asignando tamaño
+        static void Avanza(int[] suelo, int[] techo, ref int frame)
         {
             for (int i = 0; i < suelo.Length - 1; i++)
             {
@@ -187,10 +197,7 @@ namespace FlappyBird
 
         static bool Colision(int[] suelo, int[] techo, int fil)
         {
-            if (fil >= ALTO - 1 - suelo[COL_BIRD] || fil <= ALTO - techo[COL_BIRD])
-                return true;
-
-            return false;
+            return fil >= ALTO - 1 - suelo[COL_BIRD] || fil <= ALTO - 1 - techo[COL_BIRD];
         }
 
         static void Puntua(int[] suelo, int[] techo, ref int puntos)
