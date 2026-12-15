@@ -39,7 +39,7 @@ class Hitori
         while (r != "a" && r != "e");
         if (r == "a")
         {
-            Console.WriteLine("Archivo (file.txt por defecto): ");
+            Console.Write("Archivo (file.txt por defecto): ");
             string file = Console.ReadLine();
             LeeArchivo(file, out tab, out tachadas, out fil, out col);
         }
