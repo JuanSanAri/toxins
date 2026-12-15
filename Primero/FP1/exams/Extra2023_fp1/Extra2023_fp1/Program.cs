@@ -1,4 +1,7 @@
-﻿class Hitori
+﻿using System;
+using System.IO;
+
+class Hitori
 {
     static void Main()
     {
@@ -15,63 +18,66 @@
             {2, 1, 4, 3}};
 
         tachadas = new bool[,]{
-            {false, false, false, false},
+            {true, false, false, false},
             {false, false, false, false},
             {false, false, false, false},
             {false, false, false, false}};
 
-        // Cosas mías ya
-        Console.CursorVisible = false;
-        bool terminado = false;
-        char d = ' ';
-        string file = "file.txt";
-        string respuesta = " ";
 
+        // LO MÍO
+        Console.CursorVisible = false; // estilo
+
+        bool abortado = false; // Booleana salir
+        bool win = false; // Booleana ganar
+        char c; // Input
+        string r = ""; // Variable para las respuestas del guarda/lee
         do
         {
-            Console.Write("Recuperar partida [s/n]? ");
-            respuesta = Console.ReadLine();
-        } while (respuesta != "s" && respuesta != "n");
-
-        if (respuesta == "s")
-        {
-            LeeArchivo(file, out tab, out tachadas, out fil, out col);
-
+            Console.Write("Quieres tirar del tablero de ejemplo o archivo? [e/a]: ");
+            r = Console.ReadLine();
         }
-        // Si no dice que si simplemente renderizamos con el tab ejemplo
-
-        Render(tab, tachadas, fil, col);
-        while (!terminado)
+        while (r != "a" && r != "e");
+        if (r == "a")
         {
-            d = LeeInput();
-            ProcesaInput(d, tachadas, ref fil, ref col);
-            Render(tab, tachadas, fil, col);
+            Console.WriteLine("Archivo (file.txt por defecto): ");
+            string file = Console.ReadLine();
+            LeeArchivo(file, out tab, out tachadas, out fil, out col);
+        }
+        Render(tab, tachadas, fil, col);
 
-            if (d == 'q')
+        while (!abortado && !win)
+        {
+            c = LeeInput();
+            ProcesaInput(c, tachadas, ref fil, ref col);
+            if (c == 'q') abortado = true;
+            else
             {
-                terminado = true;
-                Console.Clear();
-                string r = "";
-                do
-                {
-                    Console.Write("Has salido!! Te gustaría guardar la partida? [s/n]");
-                    r = Console.ReadLine();
-                } while (r != "s" && r != "n");
-
-                if (r == "s")
-                {
-                    SalvaArchivo("file.txt", tab, tachadas);
-                    Console.Clear();
-                    Console.WriteLine("Partida guardada en el archivo file.txt");
-                }
+                Render(tab, tachadas, fil, col);
+                bool repes = RepetidosMatriz(tab, tachadas);
+                if (!repes) win = true;
             }
+        }
 
-            if (!RepetidosMatriz(tab, tachadas))
+        if (abortado)
+        {
+            Console.Clear();
+            do
             {
-                terminado = true;
+                Console.Write("Has salido!! Te gustaría guardar la partida? [s/n]");
+                r = Console.ReadLine();
+            } while (r != "s" && r != "n");
+
+            if (r == "s")
+            {
+                SalvaArchivo("file.txt", tab, tachadas);
                 Console.Clear();
-                Console.WriteLine("Enhorabuena, has ganado!");
+                Console.WriteLine("Partida guardada en el archivo file.txt");
             }
+        }
+        if (win)
+        {
+            Console.Clear();
+            Console.Write("Has ganado!!");
         }
 
 
@@ -79,9 +85,9 @@
 
     static void Render(int[,] tab, bool[,] tachadas, int fil, int col)
     {
-        int N = tab.GetLength(0);
         Console.Clear();
 
+        int N = tab.GetLength(0);
         for (int i = 0; i < N; i++)
         {
             for (int j = 0; j < N; j++)
@@ -93,7 +99,7 @@
             }
             Console.WriteLine();
         }
-        // Cursor fuera del bucle
+
         Console.SetCursorPosition(2 * col, fil);
         Console.BackgroundColor = ConsoleColor.Gray;
         Console.ForegroundColor = ConsoleColor.Black;
@@ -105,17 +111,15 @@
     static void ClickCasilla(bool[,] tachadas, int fil, int col)
     {
         int N = tachadas.GetLength(0);
-        bool puedeTachar = true;
+        // Si está tachada puede destachar en cualquier momento
+        if (tachadas[fil, col]) tachadas[fil, col] = false;
 
-        // condiciones tachado
-        if (fil > 0 && tachadas[fil - 1, col]) { puedeTachar = false; }
-        if (fil < N - 1 && tachadas[fil + 1, col]) { puedeTachar = false; }
-        if (col > 0 && tachadas[fil, col - 1]) { puedeTachar = false; }
-        if (col < N - 1 && tachadas[fil, col + 1]) { puedeTachar = false; }
-
-        // tachar
-        if (tachadas[fil, col]) { tachadas[fil, col] = false; }
-        else if (puedeTachar) { tachadas[fil, col] = true; }
+        // Si no está tachada
+        else if ((fil == N - 1 || !tachadas[fil + 1, col])
+            && (fil == 0 || !tachadas[fil - 1, col])
+            && (col == N - 1 || !tachadas[fil, col + 1])
+            && (col == 0 || !tachadas[fil, col - 1]))
+            tachadas[fil, col] = true;
     }
 
     static char LeeInput()
@@ -146,133 +150,137 @@
     static void ProcesaInput(char c, bool[,] tachadas, ref int fil, ref int col)
     {
         int N = tachadas.GetLength(0);
-        // Movimiento de cursor
-        switch (c)
-        {
-            case 'u': if (fil > 0) fil--; break;
-            case 'd': if (fil < N - 1) fil++; break;
-            case 'r': if (col < N - 1) col++; break;
-            case 'l': if (col > 0) col--; break;
-        }
-        // Des/Marca tachada
-        if (c == 'c') ClickCasilla(tachadas, fil, col);
+
+        if (c == 'u' && fil > 0) fil--;
+        else if (c == 'd' && fil < N - 1) fil++;
+        else if (c == 'l' && col > 0) col--;
+        else if (c == 'r' && col < N - 1) col++;
+        else if (c == 'c') ClickCasilla(tachadas, fil, col);
     }
 
     static int[] DameFil(int[,] tab, bool[,] tachadas, int i)
     {
-        int[] fila = new int[tab.GetLength(0)];
+        int N = tab.GetLength(0);
+        int[] fila = new int[N];
 
-        for (int j = 0; j < fila.Length; j++)
+        for (int j = 0; j < N; j++)
         {
-            if (tachadas[i, j]) fila[j] = -1;
-            else fila[j] = tab[i, j];
+            if (!tachadas[i, j]) fila[j] = tab[i, j];
+            else fila[j] = -1;
         }
-
         return fila;
     }
 
     static int[] DameCol(int[,] tab, bool[,] tachadas, int i)
     {
-        int[] col = new int[tab.GetLength(0)];
+        int N = tab.GetLength(0);
+        int[] col = new int[N];
 
-        for (int j = 0; j < col.Length; j++)
+        for (int j = 0; j < N; j++)
         {
-            if (tachadas[j, i]) col[j] = -1;
-            else col[j] = tab[j, i];
+            if (!tachadas[j, i]) col[j] = tab[j, i];
+            else col[j] = -1;
         }
-
         return col;
     }
 
     static bool RepetidosVector(int[] v)
     {
-        bool repVec = false;
-        for (int i = 0; i < v.Length; i++)
+        int N = v.Length;
+        bool repe = false;
+        int i = 0;
+
+        while (!repe && i < N - 1)
         {
-            for (int j = i + 1; j < v.Length; j++)
+            int j = i + 1;
+            while (!repe && j < N)
             {
-                if (v[i] == v[j] && v[i] != -1) repVec = true;
+                if (v[i] == v[j] && v[i] != -1) repe = true;
+                j++;
             }
+            i++;
         }
-        return repVec;
+        return repe;
     }
 
     static bool RepetidosMatriz(int[,] tab, bool[,] tachadas)
     {
-        bool repetidos = false;
-        int[] fila = new int[tab.GetLength(0)];
-        int[] col = new int[tab.GetLength(0)];
+        int N = tab.GetLength(0);
+        bool repe = false;
 
-        for (int i = 0; i < tab.GetLength(0); i++)
+        int i = 0;
+        while (!repe && i < N)
         {
-            fila = DameFil(tab, tachadas, i);
-            col = DameCol(tab, tachadas, i);
+            int[] fila = DameFil(tab, tachadas, i);
+            int[] col = DameCol(tab, tachadas, i);
+            if (RepetidosVector(fila) || RepetidosVector(col)) repe = true;
 
-            if (RepetidosVector(fila) || RepetidosVector(col)) repetidos = true;
+            i++;
         }
-        return repetidos;
-    }
-
-    static void LeeArchivo(string file, out int[,] tab, out bool[,] tachadas, out int fil, out int col)
-    {
-        StreamReader sr = new StreamReader("file.txt");
-
-        // Tamaño
-        int tam = int.Parse(sr.ReadLine());
-        col = fil = tam;
-
-        // Matriz tab
-        string linea;
-        tab = new int[fil, col];
-        for (int i = 0; i < tam; i++)
-        {
-            linea = sr.ReadLine();
-            string[] tabN = linea.Split(" ", StringSplitOptions.RemoveEmptyEntries);
-            for (int j = 0; j < tam; j++)
-            {
-                tab[i, j] = int.Parse(tabN[j]);
-            }
-        }
-        // Matriz tachadas
-        tachadas = new bool[fil, col];
-        for (int i = 0; i < tam; i++)
-        {
-            linea = sr.ReadLine();
-            string[] tachadasN = linea.Split(" ", StringSplitOptions.RemoveEmptyEntries);
-            for (int j = 0; j < tam; j++)
-            {
-                if (tachadasN[j] == "f") tachadas[i, j] = false;
-                else tachadas[i, j] = true;
-            }
-        }
-        sr.Close();
+        return repe;
     }
 
     static void SalvaArchivo(string file, int[,] tab, bool[,] tachadas)
     {
-        StreamWriter archivo = new StreamWriter(file);
-
+        StreamWriter sw = new StreamWriter(file);
         int N = tab.GetLength(0);
-
-        archivo.WriteLine(N);
+        sw.Write(N);
+        sw.WriteLine();
         for (int i = 0; i < N; i++)
         {
             for (int j = 0; j < N; j++)
             {
-                archivo.Write(tab[i, j] + " ");
+                sw.Write(tab[i, j] + " ");
             }
-            archivo.WriteLine();
+            sw.WriteLine();
         }
         for (int i = 0; i < N; i++)
         {
             for (int j = 0; j < N; j++)
             {
-                if (tachadas[i, j]) archivo.Write("t ");
-                else archivo.Write("f ");
+                if (!tachadas[i, j]) sw.Write("f ");
+                else sw.Write("t ");
             }
-            archivo.WriteLine();
+            sw.WriteLine();
         }
 
-        archivo.Close();
+        sw.Close();
     }
+
+    static void LeeArchivo(string file, out int[,] tab, out bool[,] tachadas, out int fil, out int col)
+    {
+        StreamReader sr = new StreamReader(file);
+
+        // FIL/COL
+        fil = col = 0;
+
+        // TAB/TACHADAS
+        int N = int.Parse(sr.ReadLine());
+        tab = new int[N, N];
+        tachadas = new bool[N, N];
+
+        // TAB VALORES
+        for (int i = 0; i < N; i++)
+        {
+            string[] nums = sr.ReadLine().Split(" ", StringSplitOptions.RemoveEmptyEntries);
+            for (int j = 0; j < N; j++)
+            {
+                tab[i, j] = int.Parse(nums[j]);
+            }
+        }
+
+        // TACHADAS VALORES
+        for (int i = 0; i < N; i++)
+        {
+            string[] marcadas = sr.ReadLine().Split(" ", StringSplitOptions.RemoveEmptyEntries);
+            for (int j = 0; j < N; j++)
+            {
+                tachadas[i, j] = marcadas[j] == "t";
+                // Cuando marcada[j] es "t" tachadas es true, en otro caso es false
+            }
+        }
+
+        sr.Close();
+    }
+
 }
